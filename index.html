@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>بازی مرتب ساختن دفترچه - روزنامچه</title>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800&display=swap" rel="stylesheet">
+    
+    <!-- === CSS IS NOW EMBEDDED DIRECTLY INSIDE THE HTML === -->
+    <style>
+        :root {
+            --primary-color: #4A148C;
+            --income-color: #28a745;
+            --expense-color: #dc3545;
+            --background-color: #f4f6f9;
+        }
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: var(--background-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .game-container {
+            width: 95%;
+            max-width: 800px;
+            height: 90vh;
+            max-height: 600px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .game-header {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .header-item { text-align: center; }
+        .header-item span { font-size: 0.9rem; color: #6c757d; }
+        .header-item strong { font-size: 1.8rem; font-weight: 700; color: var(--primary-color); }
+        .game-area {
+            display: flex;
+            flex-grow: 1;
+            padding: 20px;
+            gap: 20px;
+        }
+        .drop-zone {
+            flex: 1;
+            border: 3px dashed #ced4da;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .drop-zone h2 {
+            font-size: 1.8rem;
+            color: #adb5bd;
+            font-weight: 800;
+            pointer-events: none;
+        }
+        .drop-zone.drag-over { background-color: #e9ecef; }
+        .income-zone.drag-over { border-color: var(--income-color); }
+        .expense-zone.drag-over { border-color: var(--expense-color); }
+
+        .card-pile {
+            width: 200px;
+            height: 100%;
+            position: relative;
+        }
+        .card {
+            position: absolute;
+            width: 180px;
+            height: 100px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: grab;
+            user-select: none;
+            border-top: 5px solid var(--primary-color);
+            transition: transform 0.2s cubic-bezier(0.2, 1, 0.4, 1);
+        }
+        .card:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+        .card.income { color: var(--income-color); }
+        .card.expense { color: var(--expense-color); }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .overlay.show { opacity: 1; visibility: visible; }
+        .overlay-content {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+            margin: 20px;
+        }
+        .overlay-content h1 { font-size: 2rem; color: var(--primary-color); }
+        .overlay-content p { margin: 15px 0; font-size: 1.1rem; }
+        .overlay-content button, .overlay-content a {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .final-message { font-style: italic; color: #555; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="game-header">
+            <div class="header-item">
+                <span>امتیاز</span>
+                <strong id="score">۰</strong>
+            </div>
+            <div class="header-item">
+                <span>وقت باقی مانده</span>
+                <strong id="timer">۶۰</strong>
+            </div>
+        </div>
+        <div class="game-area">
+            <div class="drop-zone income-zone" id="income-zone">
+                <h2>دخل (درآمد)</h2>
+            </div>
+            <div class="card-pile" id="card-pile"></div>
+            <div class="drop-zone expense-zone" id="expense-zone">
+                <h2>خرج (مصرف)</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay show" id="start-screen">
+        <div class="overlay-content">
+            <h1>مرتب ساختن دفترچه</h1>
+            <p>کارت های معاملات را در بخش درست (دخل یا خرج) بکشید. آیا میتوانید در ۶۰ ثانیه همه را مرتب کنید؟</p>
+            <button id="start-button">شروع بازی</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="end-screen">
+        <div class="overlay-content">
+            <h1 id="end-title">وقت تمام شد!</h1>
+            <p>شما توانستید <b id="final-score">۰</b> معامله را مرتب کنید.</p>
+            <p class="final-message">«روزنامچه» این کار را برایتان بطور خودکار و فوری انجام میدهد!</p>
+            <a href="https://github.com/MLd10Sar/Esmat/releases/download/v1.0.0/app-release.apk" class="download-button">دانلود روزنامچه</a>
+        </div>
+    </div>
+
+    <!-- === JAVASCRIPT IS NOW EMBEDDED DIRECTLY INSIDE THE HTML === -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const scoreEl = document.getElementById('score');
+            const timerEl = document.getElementById('timer');
+            const cardPile = document.getElementById('card-pile');
+            const incomeZone = document.getElementById('income-zone');
+            const expenseZone = document.getElementById('expense-zone');
+            const startScreen = document.getElementById('start-screen');
+            const endScreen = document.getElementById('end-screen');
+            const startButton = document.getElementById('start-button');
+            const finalScoreEl = document.getElementById('final-score');
+
+            let score = 0;
+            let timeLeft = 60;
+            let timerInterval;
+            let transactions = [];
+            let draggedCard = null;
+
+            const transactionTypes = [
+                { name: 'فروش', type: 'income' }, { name: 'خرید', type: 'expense' },
+                { name: 'کرایه', type: 'expense' }, { name: 'مصرف', type: 'expense' },
+                { name: 'طلب', type: 'income' }, { name: 'بدهی', type: 'expense' }
+            ];
+
+            function createTransactions() {
+                transactions = [];
+                for (let i = 0; i < 30; i++) {
+                    transactions.push(transactionTypes[Math.floor(Math.random() * transactionTypes.length)]);
+                }
+            }
+
+            function createCard() {
+                if (transactions.length === 0) {
+                    endGame(true);
+                    return;
+                }
+                const transaction = transactions.pop();
+                const card = document.createElement('div');
+                card.className = `card ${transaction.type}`;
+                card.textContent = transaction.name;
+                card.draggable = true;
+                
+                card.addEventListener('dragstart', (e) => {
+                    draggedCard = card;
+                    // This is necessary for the drag operation to be allowed by the browser.
+                    e.dataTransfer.setData('text/plain', '');
+                    setTimeout(() => card.style.visibility = 'hidden', 0);
+                });
+
+                card.addEventListener('dragend', () => {
+                    if (draggedCard) {
+                        draggedCard.style.visibility = 'visible';
+                    }
+                    draggedCard = null;
+                });
+                
+                cardPile.appendChild(card);
+                card.style.transform = `translate(${Math.random() * 8 - 4}px, ${Math.random() * 8 - 4}px) rotate(${Math.random() * 6 - 3}deg)`;
+            }
+            
+            function setupDropZones() {
+                [incomeZone, expenseZone].forEach(zone => {
+                    zone.addEventListener('dragover', e => e.preventDefault());
+                    zone.addEventListener('dragenter', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+                    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+                    zone.addEventListener('drop', handleDrop);
+                });
+            }
+
+            function handleDrop(e) {
+                e.preventDefault();
+                e.currentTarget.classList.remove('drag-over');
+                if (!draggedCard) return;
+
+                const isCorrectDrop = (e.currentTarget.id === 'income-zone' && draggedCard.classList.contains('income')) ||
+                                    (e.currentTarget.id === 'expense-zone' && draggedCard.classList.contains('expense'));
+
+                if (isCorrectDrop) {
+                    score++;
+                    scoreEl.textContent = toFarsiNumber(score.toString());
+                    draggedCard.remove();
+                    draggedCard = null;
+                    createCard();
+                } else {
+                    draggedCard.style.animation = 'shake 0.5s';
+                    setTimeout(() => { if(draggedCard) draggedCard.style.animation = ''}, 500);
+                }
+            }
+
+            function startGame() {
+                score = 0;
+                timeLeft = 60;
+                scoreEl.textContent = toFarsiNumber('0');
+                timerEl.textContent = toFarsiNumber('60');
+                startScreen.classList.remove('show');
+                endScreen.classList.remove('show');
+                cardPile.innerHTML = '';
+                
+                createTransactions();
+                createCard(); createCard(); createCard();
+
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    timerEl.textContent = toFarsiNumber(timeLeft.toString());
+                    if (timeLeft <= 0) {
+                        endGame(false);
+                    }
+                }, 1000);
+            }
+
+            function endGame(isWin) {
+                clearInterval(timerInterval);
+                cardPile.innerHTML = '';
+                endScreen.classList.add('show');
+                finalScoreEl.textContent = toFarsiNumber(score.toString());
+                document.getElementById('end-title').textContent = isWin ? "بسیار عالی! شما برنده شدید!" : "وقت تمام شد!";
+            }
+
+            function toFarsiNumber(str) {
+                const farsiDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+                return str.replace(/[0-9]/g, w => farsiDigits[w]);
+            }
+
+            startButton.addEventListener('click', startGame);
+            setupDropZones();
+        });
+    </script>
+</body>
+</html>
